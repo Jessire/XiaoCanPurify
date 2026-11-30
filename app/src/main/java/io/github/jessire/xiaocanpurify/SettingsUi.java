@@ -3,13 +3,10 @@ package io.github.jessire.xiaocanpurify;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlarmManager;
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
@@ -34,7 +31,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -144,7 +140,7 @@ final class SettingsUi {
             LinearLayout root = vertical(ctx);
             root.setBackgroundColor(colors.bg);
 
-            // ---- Top bar: back, title, overflow ----
+            // ---- Top bar: back and title ----
             LinearLayout bar = horizontal(ctx);
             bar.setMinimumHeight(dp(ctx, 56));
             pad(bar, 8, 6, 12, 6);
@@ -164,11 +160,6 @@ final class SettingsUi {
             titleParams.setMarginStart(dp(ctx, 8));
             bar.addView(title, titleParams);
 
-            Glyph more = new Glyph(ctx, Glyph.DOTS, colors.text, 0f);
-            more.setContentDescription("更多");
-            more.setBackground(ripple(ctx, colors.card, colors.ripple, 22));
-            more.setOnClickListener(this::showOverflow);
-            bar.addView(more, new LinearLayout.LayoutParams(dp(ctx, 36), dp(ctx, 36)));
             root.addView(bar, new LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
 
             // ---- Scrollable body ----
@@ -455,16 +446,12 @@ final class SettingsUi {
         }
 
         private void applyAll(boolean enabled) {
-            applyAll(enabled, false);
-        }
-
-        private void applyAll(boolean enabled, boolean restoreDefaults) {
             if (applying) return;
             applying = true;
             try {
                 EnumMap<Item, Boolean> latest = LayoutSettings.read(host);
                 for (Item item : Item.values()) {
-                    latest.put(item, restoreDefaults ? LayoutSettings.defaultEnabled(item) : enabled);
+                    latest.put(item, enabled);
                 }
                 if (LayoutSettings.save(host, latest)) {
                     values.clear();
@@ -499,41 +486,6 @@ final class SettingsUi {
             }
         }
 
-        private void showOverflow(View anchor) {
-            PopupMenu menu = new PopupMenu(getContext(), anchor);
-            menu.getMenu().add(0, 1, 0, "全部恢复默认");
-            menu.getMenu().add(0, 2, 1, "关闭全部");
-            menu.getMenu().add(0, 3, 2, "关于小蚕净化");
-            menu.setOnMenuItemClickListener(item -> {
-                switch (item.getItemId()) {
-                    case 1 -> applyAll(true, true);
-                    case 2 -> applyAll(false);
-                    case 3 -> showAbout();
-                    default -> { }
-                }
-                return true;
-            });
-            menu.show();
-        }
-
-        private void showAbout() {
-            String version;
-            try {
-                PackageInfo info = host.getPackageManager()
-                        .getPackageInfo(MainHook.TARGET_PACKAGE, 0);
-                long code = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
-                version = "适配小蚕 " + info.versionName + "（" + code + "）";
-            } catch (PackageManager.NameNotFoundException | RuntimeException e) {
-                version = "适配小蚕 3.21.2（2985）、3.23.0（3070）";
-            }
-            int hot = 0;
-            for (Item item : Item.values()) if (LayoutSettings.hotCapable(item)) hot++;
-            new AlertDialog.Builder(getContext())
-                    .setTitle("小蚕净化")
-                    .setMessage(version + "\n" + hot + " 项即时生效，" + (Item.values().length - hot) + " 项结构性规则重启后生效。")
-                    .setPositiveButton("知道了", null)
-                    .show();
-        }
     }
 
     // ---------------------------------------------------------------- widgets
@@ -606,7 +558,7 @@ final class SettingsUi {
 
     /** Vector glyphs drawn with Canvas: no drawable resources needed. */
     private static final class Glyph extends View {
-        static final int BACK = 0, DOTS = 1, RESTART = 2;
+        static final int BACK = 0, RESTART = 1;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private final int kind;
@@ -632,10 +584,10 @@ final class SettingsUi {
             path.reset();
             switch (kind) {
                 case BACK -> {
-                    float cx = w / 2f, cy = h / 2f, r = unit * 0.52f;
-                    path.moveTo(cx + r * 0.55f, cy - r);
-                    path.lineTo(cx - r * 0.45f, cy);
-                    path.lineTo(cx + r * 0.55f, cy + r);
+                    float cx = w / 2f, cy = h / 2f, r = unit * 0.4f;
+                    path.moveTo(cx, cy - r);
+                    path.lineTo(cx - r, cy);
+                    path.lineTo(cx, cy + r);
                     path.moveTo(cx - r, cy);
                     path.lineTo(cx + r, cy);
                 }
@@ -654,14 +606,6 @@ final class SettingsUi {
                     path.lineTo(16f, 7f);
                     canvas.drawPath(path, paint);
                     canvas.restore();
-                    return;
-                }
-                default -> {
-                    paint.setStyle(Paint.Style.FILL);
-                    float r = unit * 0.10f;
-                    for (int i = -1; i <= 1; i++) {
-                        canvas.drawCircle(w / 2f + i * unit * 0.34f, h / 2f, r, paint);
-                    }
                     return;
                 }
             }

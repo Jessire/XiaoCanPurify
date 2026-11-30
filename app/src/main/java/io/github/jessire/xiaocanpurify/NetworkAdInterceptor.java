@@ -1,5 +1,8 @@
 package io.github.jessire.xiaocanpurify;
 
+import static io.github.jessire.xiaocanpurify.LayoutSettings.Item.HOME_SEARCH_DISCOVERY;
+import org.json.JSONObject;
+
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -77,7 +80,8 @@ public final class NetworkAdInterceptor {
                                     MainHook.log(isDiscoveryName(s)
                                             ? "Blocked search discovery"
                                             : "Blocked withdraw card request");
-                                    replySuccess.invoke(result, isDiscoveryName(s) ? EMPTY_DISCOVERY : null);
+                                    replySuccess.invoke(result, isDiscoveryName(s)
+                                            ? JSONObject.quote(EMPTY_DISCOVERY) : null);
                                     if (isWithdrawCardName(s)) FlutterPageGuard.onWithdrawResponse();
                                     return null;
                                 }
@@ -121,7 +125,7 @@ public final class NetworkAdInterceptor {
 
     private static boolean isDiscoveryName(String s) {
         // Search-page recommendations only. History stays on the local repository.
-        return s != null && (s.contains("listsearchword")
+        return LayoutSettings.enabled(HOME_SEARCH_DISCOVERY) && s != null && (s.contains("listsearchword")
                 || s.contains("searchinviteword")
                 || s.contains("listsilkrecommendation")
                 || s.contains("keywordcategory")

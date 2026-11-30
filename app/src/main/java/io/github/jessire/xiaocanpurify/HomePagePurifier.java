@@ -662,9 +662,11 @@ public final class HomePagePurifier {
                 xposed.hook(m).intercept(chain -> {
                     if (!type.isInstance(chain.getThisObject())) return chain.proceed();
                     boolean ads = enabled(HOME_FEED);
-                    boolean coupons = LayoutSettings.isVerifiedHost3212() && enabled(HOME_BRAND_COUPON)
+                    boolean home = LayoutSettings.isVerifiedHost3212()
                             && HomeBrandCoupons.isHomeAdapter(chain.getThisObject());
-                    if (!ads && !coupons) return chain.proceed();
+                    boolean coupons = home && enabled(HOME_BRAND_COUPON);
+                    boolean discounts = home && enabled(HOME_DISCOUNT_STORES);
+                    if (!ads && !coupons && !discounts) return chain.proceed();
                     Object[] args = chain.getArgs().toArray();
                     if (bulk) {
                         for (int i = 0; i < args.length; i++) {
@@ -673,6 +675,7 @@ public final class HomePagePurifier {
                             for (Object item : (java.util.Collection<?>) args[i]) {
                                 if (ads && isAdFeedItem(item)) continue;
                                 Object shown = coupons ? HomeBrandCoupons.filter(item) : item;
+                                if (discounts) shown = HomeDiscountStores.filter(shown);
                                 if (shown != null || item == null) clean.add(shown);
                             }
                             args[i] = clean;
@@ -681,6 +684,7 @@ public final class HomePagePurifier {
                         int last = args.length - 1;
                         Object item = args[last];
                         Object shown = ads && isAdFeedItem(item) ? null : coupons ? HomeBrandCoupons.filter(item) : item;
+                        if (discounts) shown = HomeDiscountStores.filter(shown);
                         if (item != null && shown == null) {
                             if ("set".equals(name)) {
                                 type.getSuperclass().getMethod("removeAt", int.class)

@@ -144,6 +144,7 @@ public final class MainHook extends XposedModule {
             FoodDetectiveAutoJump.install(xposed, classLoader);
             FoodDetectiveWebExit.install(xposed, classLoader);
             PlaceOrderAdPurifier.install(xposed, classLoader);
+            SearchDiscoveryRoute.install(xposed, classLoader);
         }
 
         try {
